@@ -12,7 +12,7 @@ repository = "https://github.com/deminden/magic-scroll-windows"
 rust-version = "1.88"
 
 [workspace.dependencies]
-windows-sys = { version = "=0.59.0", default-features = false }
+windows-sys = { version = "=0.101.0", default-features = false }
 
 [profile.release]
 panic = "abort"
