@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 //! Windows operations behind the setup CLI: audit, fetch, attach and undo.
 //! Plan and installation share the same driver and device checks.
+mod diagnostics;
+pub use diagnostics::show_mouse_status;
+
 use super::{pe, validate_instance, HASH, SERVICE};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -821,12 +824,15 @@ fn encode_multi(values: &[String]) -> Result<Vec<u8>> {
     Ok(words.into_iter().flat_map(u16::to_le_bytes).collect())
 }
 fn filters(mouse: &Mouse) -> Result<Vec<String>> {
+    read_filters(&mouse.set, &mouse.info)
+}
+fn read_filters(set: &DeviceSet, info: &DevInfo) -> Result<Vec<String>> {
     let mut kind = 0;
     let mut needed = 0;
     let ok = unsafe {
         SetupDiGetDeviceRegistryPropertyW(
-            mouse.set.0,
-            &mouse.info,
+            set.0,
+            info,
             SPDRP_LOWERFILTERS,
             &mut kind,
             null_mut(),
@@ -849,8 +855,8 @@ fn filters(mouse: &Mouse) -> Result<Vec<String>> {
     let mut bytes = vec![0; needed as usize];
     if unsafe {
         SetupDiGetDeviceRegistryPropertyW(
-            mouse.set.0,
-            &mouse.info,
+            set.0,
+            info,
             SPDRP_LOWERFILTERS,
             &mut kind,
             bytes.as_mut_ptr(),
@@ -1302,7 +1308,11 @@ pub fn install_selected(path: &Path, journal: &Path, selected: &[String]) -> Res
         if status(&service)?.dwCurrentState != SERVICE_RUNNING {
             return Err(fail("Driver is not RUNNING after device restart"));
         }
-        println!("Driver bound to {} mouse node(s). Physical scrolling, clicks, movement and reconnect still require testing. Rollback journal: {}",mice.len(),journal.display());
+        println!(
+            "Driver service running. Filter saved for {} mouse node(s). Rollback journal: {}",
+            mice.len(),
+            journal.display()
+        );
         Ok(())
     })();
     if let Err(error) = result {
@@ -1332,6 +1342,12 @@ pub fn install_selected(path: &Path, journal: &Path, selected: &[String]) -> Res
         }
         return Err(error);
     }
+    // A read-only status check must never roll back a completed installation.
+    println!("Current status of all USB-C Magic Mouse devices:");
+    if show_mouse_status().is_err() {
+        println!("Could not recheck the devices. Run magic-scroll-setup status to try again.");
+    }
+    println!("Test scrolling, clicks, movement and reconnect with each mouse.");
     Ok(())
 }
 

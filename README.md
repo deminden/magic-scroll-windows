@@ -56,7 +56,7 @@ Present mice may briefly disconnect while setup restarts them. Setup checks that
 Windows can load the driver before attaching it.
 
 On the main menu, options 2 and 4 are green when setup is running as an
-administrator and red otherwise; option 3 is cyan. The install-all option is
+administrator and red otherwise; options 3 and 5 are cyan. The install-all option is
 also cyan. In the install selection and confirmation
 screens, choose **0** to return to the main menu. After an operation or error,
 press Enter to return.
@@ -131,6 +131,13 @@ it does not resolve these connection or driver-stop problems.
 
 ## Troubleshooting
 
+If scrolling stops after a reconnect, choose **5: Check mouse status** before
+and after switching the mouse off and on. You can also run
+`magic-scroll-setup.exe status` without the driver download or journal. It
+shows each mouse's Windows device state, any Device Manager problem code
+and whether the Apple filter is configured. This check is read-only and
+omits device IDs. Use **3: Test physical mouse input** to check scrolling.
+
 | Message or symptom | Next step |
 |---|---|
 | Mouse not found | Connect the USB-C model over Bluetooth; this installer targets PID `0323`. |
@@ -162,6 +169,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 You can also use the command line:
 
 ```powershell
+.\magic-scroll-setup.exe status
 .\magic-scroll-setup.exe prepare ".\driver-download"
 .\magic-scroll-setup.exe plan ".\driver-download\apple\mouse\AppleWirelessMouse.sys"
 # The next two commands require administrator rights and explicit approval.

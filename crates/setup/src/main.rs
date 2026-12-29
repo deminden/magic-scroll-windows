@@ -34,6 +34,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(windows)]
     match command {
         "wizard" => return wizard(),
+        "status" => platform::show_mouse_status()?,
         "prepare" => platform::prepare(Path::new(&args[1]))?,
         "fetch" => platform::fetch(Path::new(&args[1]), Path::new(&args[2]))?,
         "plan" => platform::plan(Path::new(&args[1]))?,
@@ -57,6 +58,7 @@ fn parse(args: &[OsString]) -> Result<&'static str, Box<dyn Error>> {
     match (command, args.len()) {
         (None, 0) => Ok("wizard"),
         (Some("help" | "--help" | "-h"), 1) => Ok("help"),
+        (Some("status"), 1) => Ok("status"),
         (Some("prepare"), 2) => Ok("prepare"),
         (Some("fetch"), 3) => Ok("fetch"),
         (Some("plan"), 2) => Ok("plan"),
@@ -111,6 +113,7 @@ fn wizard() -> Result<(), Box<dyn Error>> {
         platform::print_administrator_option(2, "Install", administrator)?;
         platform::print_cyan_option("3. Test physical mouse input")?;
         platform::print_administrator_option(4, "Remove this installation", administrator)?;
+        platform::print_cyan_option("5. Check mouse status (read-only)")?;
         println!("0. Exit\n");
         if !administrator {
             println!("To install or remove, close setup and run it as administrator.");
@@ -196,6 +199,7 @@ fn wizard() -> Result<(), Box<dyn Error>> {
                         return Ok(Flow::Home);
                     }
                 }
+                "5" => platform::show_mouse_status()?,
                 _ => return Err("Choose one of the displayed numbers".into()),
             }
             Ok(Flow::Pause)
@@ -221,6 +225,7 @@ fn wizard() -> Result<(), Box<dyn Error>> {
 fn help() {
     println!("Magic Scroll setup — experimental compatibility test\n\
     Double-click, or run without arguments, for guided setup.\n\
+    status\n  Check device status and filter configuration without making changes.\n\
     prepare <new-folder>\n  Download verified portable 7-Zip tools, then fetch and check Apple's driver.\n\
     fetch <new-folder> <7z.exe>\n  Fetch the pinned Boot Camp package over HTTPS from Apple and extract only the mouse driver.\n  Requires the audited 7-Zip 25.01 x64 command-line files. No system installation.\n\
     plan <AppleWirelessMouse.sys>\n  Read-only signature, image, target and conflict checks.\n\
@@ -260,10 +265,12 @@ mod tests {
             vec!["install", "driver", "journal", "--approve"],
             vec!["typo"],
             vec!["plan", "driver", "extra"],
+            vec!["status", "--approve-system-changes"],
         ] {
             assert!(parse(&invalid.iter().map(OsString::from).collect::<Vec<_>>()).is_err());
         }
         assert_eq!(parse(&[]).unwrap(), "wizard");
+        assert_eq!(parse(&["status".into()]).unwrap(), "status");
         assert_eq!(parse(&["--help".into()]).unwrap(), "help");
         assert_eq!(
             parse(&[

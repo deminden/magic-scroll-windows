@@ -33,3 +33,9 @@ that only this installation is undone and unrelated filter entries are preserved
 Interrupt installation after each step to test recovery. The journal is not yet
 fully crash-consistent. Windows refusal must stop installation; security settings
 must remain unchanged. A running service alone does not prove scrolling works.
+
+For reconnect reports, run `magic-scroll-setup.exe status` without elevation
+or a local journal. Compare it with Device Manager before and after switching
+a paired mouse off and on. Check that another paired mouse keeps its own
+status and that no device IDs appear. Verify movement, clicks and both scroll
+directions in a fresh physical test after reconnecting.
